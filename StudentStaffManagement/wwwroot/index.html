@@ -201,3 +201,258 @@
             </div>
         </div>
     </div>
+    <!-- Modals -->
+    <!-- Create Course Modal -->
+    <div class="modal fade" id="createCourseModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Add New Course</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <form id="courseForm">
+                <div class="mb-3"><label class="form-label">Course Code</label><input type="text" id="courseCode" class="form-control" required placeholder="PRG700"></div>
+                <div class="mb-3"><label class="form-label">Course Name</label><input type="text" id="courseName" class="form-control" required placeholder="Advanced Programming"></div>
+                <button type="submit" class="btn btn-primary w-100">Save Course</button>
+            </form>
+        </div>
+    </div></div></div>
+
+    <!-- Create Student Modal -->
+    <div class="modal fade" id="createStudentModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Register New Student</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <form id="studentForm">
+                <div class="mb-3"><label class="form-label">Email</label><input type="email" id="sEmail" class="form-control" required placeholder="student@demo.edu"></div>
+                <div class="mb-3"><label class="form-label">Password</label><input type="password" id="sPassword" class="form-control" required placeholder="Password123!"></div>
+                <div class="mb-3"><label class="form-label">Student Number</label><input type="text" id="sNumber" class="form-control" required placeholder="STU002"></div>
+                <div class="row mb-3">
+                    <div class="col"><label class="form-label">First Name</label><input type="text" id="sFirst" class="form-control" required></div>
+                    <div class="col"><label class="form-label">Last Name</label><input type="text" id="sLast" class="form-control" required></div>
+                </div>
+                <div class="mb-3"><label class="form-label">Programme</label><input type="text" id="sProg" class="form-control" required placeholder="BSc IT"></div>
+                <button type="submit" class="btn btn-primary w-100">Register Student</button>
+            </form>
+        </div>
+    </div></div></div>
+
+    <!-- Create Staff Modal -->
+    <div class="modal fade" id="createStaffModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Create Staff / Admin Account</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <form id="staffForm">
+                <div class="mb-3"><label class="form-label">Email</label><input type="email" id="stEmail" class="form-control" required placeholder="staff2@demo.edu"></div>
+                <div class="mb-3"><label class="form-label">Password</label><input type="password" id="stPassword" class="form-control" required placeholder="Password123!"></div>
+                <div class="mb-3"><label class="form-label">Role</label><select id="stRole" class="form-select"><option value="Staff">Staff</option><option value="Admin">Admin</option></select></div>
+                <div class="mb-3"><label class="form-label">Staff Number</label><input type="text" id="stNumber" class="form-control" required placeholder="STAFF002"></div>
+                <div class="row mb-3">
+                    <div class="col"><label class="form-label">First Name</label><input type="text" id="stFirst" class="form-control" required></div>
+                    <div class="col"><label class="form-label">Last Name</label><input type="text" id="stLast" class="form-control" required></div>
+                </div>
+                <div class="mb-3"><label class="form-label">Department</label><input type="text" id="stDept" class="form-control" required placeholder="Computer Science"></div>
+                <div class="mb-3"><label class="form-label">Position</label><input type="text" id="stPos" class="form-control" required placeholder="Lecturer"></div>
+                <button type="submit" class="btn btn-primary w-100">Create Account</button>
+            </form>
+        </div>
+    </div></div></div>
+
+        <!--JS-->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        //1
+        const API_URL = '/api';
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errDiv = document.getElementById('loginError');
+
+            try {
+                const res = await fetch(`${API_URL}/Auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || 'Login failed');
+
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('email', data.email);
+                localStorage.setItem('role', data.role);
+                initPortal();
+            } catch (err) {
+                errDiv.textContent = err.message;
+                errDiv.classList.remove('d-none');
+            }
+        });
+
+        function initPortal() {
+            document.getElementById('loginSection').classList.add('d-none');
+            document.getElementById('dashboardSection').classList.remove('d-none');
+            document.getElementById('chatWidgetContainer').classList.remove('d-none'); // Show chatbot only inside dashboard
+
+            const role = localStorage.getItem('role');
+            document.getElementById('userEmailDisplay').textContent = localStorage.getItem('email');
+            document.getElementById('userRoleDisplay').textContent = role;
+
+            setupChatbot(role);
+
+            if (role === 'Student') {
+                document.querySelectorAll('.admin-only-stat').forEach(el => el.style.display = 'none');
+                document.querySelectorAll('.staff-admin-only').forEach(el => el.style.display = 'none');
+                document.getElementById('navStudents').style.display = 'none';
+                document.getElementById('navStaff').style.display = 'none';
+                document.getElementById('navAudit').style.display = 'none';
+                document.getElementById('navBackup').style.display = 'none';
+            } else if (role === 'Staff') {
+                document.getElementById('navStaff').style.display = 'none';
+                document.getElementById('navAudit').style.display = 'none';
+                document.getElementById('navBackup').style.display = 'none';
+            }
+
+            loadDashboardStats();
+        }
+
+        //2
+        // Pre-loaded questions and answers tailored per role
+        function setupChatbot(role) {
+            const chatMessages = document.getElementById('chatMessages');
+            let introText = `<div class="text-muted mb-2">Hello! I am your AI Campus Assistant. Here are some quick topics you can ask about:</div>`;
+            
+            if (role === 'Admin') {
+                introText += `
+                    <ul class="ps-3 mb-0 text-primary" style="cursor: pointer;">
+                        <li onclick="askPreset('How do I backup the database?')">📦 How do I backup the database?</li>
+                        <li onclick="askPreset('How do I view audit logs?')">📋 How do I view audit logs?</li>
+                        <li onclick="askPreset('How do I create a new staff account?')">👤 How do I create a new staff account?</li>
+                    </ul>
+                `;
+            } else if (role === 'Staff') {
+                introText += `
+                    <ul class="ps-3 mb-0 text-primary" style="cursor: pointer;">
+                        <li onclick="askPreset('How do I add a new course?')">📚 How do I add a new course?</li>
+                        <li onclick="askPreset('How do I register a student?')">🎓 How do I register a student?</li>
+                        <li onclick="askPreset('Can I view staff records?')">🔒 Can I view staff records?</li>
+                    </ul>
+                `;
+            } else { // Student
+                introText += `
+                    <ul class="ps-3 mb-0 text-primary" style="cursor: pointer;">
+                        <li onclick="askPreset('How do I view my courses?')">📖 How do I view my courses?</li>
+                        <li onclick="askPreset('What can I see on my dashboard?')">📊 What can I see on my dashboard?</li>
+                    </ul>
+                `;
+            }
+            chatMessages.innerHTML = introText;
+        }
+
+        function askPreset(question) {
+            document.getElementById('chatInput').value = question;
+            sendChatMessage();
+        }
+
+        //3
+        async function loadDashboardStats() {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${API_URL}/Data/dashboard`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const stats = await res.json();
+            
+            if (document.getElementById('statStudents')) document.getElementById('statStudents').textContent = stats.studentCount;
+            if (document.getElementById('statStaff')) document.getElementById('statStaff').textContent = stats.staffCount;
+            document.getElementById('statCourses').textContent = stats.courseCount;
+
+            loadCourses();
+            if (localStorage.getItem('role') !== 'Student') loadStudents();
+            if (localStorage.getItem('role') === 'Admin') {
+                loadStaff();
+                loadAuditLogs();
+            }
+        }
+
+        //4
+        async function loadCourses() {
+            const token = localStorage.getItem('token');
+            const role = localStorage.getItem('role');
+            const res = await fetch(`${API_URL}/Data/courses`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const courses = await res.json();
+            
+            const tbody = document.getElementById('coursesTableBody');
+            tbody.innerHTML = courses.map(c => `
+                <tr>
+                    <td>${c.courseCode}</td>
+                    <td>${c.courseName}</td>
+                    ${role !== 'Student' ? `<td class="text-end"><button class="btn btn-danger btn-sm" onclick="deleteCourse(${c.courseId})"><i class="fa-solid fa-trash"></i></button></td>` : ''}
+                </tr>
+            `).join('');
+        }
+
+        async function deleteCourse(id) {
+            if (!confirm('Are you sure you want to delete this course?')) return;
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${API_URL}/Data/courses/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) loadDashboardStats();
+            else alert('Failed to delete course.');
+        }
+
+        //5
+        async function loadStudents() {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${API_URL}/Data/students`, { headers: { 'Authorization': `Bearer ${token}` } });
+            if (res.ok) {
+                const students = await res.json();
+                document.getElementById('studentsTableBody').innerHTML = students.map(s => `
+                    <tr>
+                        <td>${s.studentNumber}</td>
+                        <td>${s.firstName} ${s.lastName}</td>
+                        <td>${s.programme}</td>
+                        <td>${s.email}</td>
+                        <td><span class="badge bg-success">${s.status}</span></td>
+                        <td class="text-end"><button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.userId})"><i class="fa-solid fa-trash"></i></button></td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        async function deleteStudent(userId) {
+            if (!confirm('Are you sure you want to delete this student account?')) return;
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${API_URL}/Data/students/${userId}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) loadDashboardStats();
+            else alert('Failed to delete student.');
+        }
+
+        //6
+        async function loadStaff() {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${API_URL}/Data/staff`, { headers: { 'Authorization': `Bearer ${token}` } });
+            if (res.ok) {
+                const staffList = await res.json();
+                document.getElementById('staffTableBody').innerHTML = staffList.map(st => `
+                    <tr>
+                        <td>${st.staffNumber}</td>
+                        <td>${st.firstName} ${st.lastName}</td>
+                        <td>${st.department}</td>
+                        <td>${st.position}</td>
+                        <td>${st.email} (${st.role})</td>
+                        <td class="text-end"><button class="btn btn-danger btn-sm" onclick="deleteStaff(${st.userId})"><i class="fa-solid fa-trash"></i></button></td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        async function deleteStaff(userId) {
+            if (!confirm('Are you sure you want to delete this staff/admin account?')) return;
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${API_URL}/Data/staff/${userId}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) loadDashboardStats();
+            else {
+                const data = await res.json();
+                alert(data.message || 'Failed to delete staff account.');
+            }
+        }
