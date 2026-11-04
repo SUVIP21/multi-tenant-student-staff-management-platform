@@ -458,4 +458,145 @@
             }
         }
 
+            async function loadAuditLogs() {
+                const token = localStorage.getItem('token');
+                const res = await fetch(`${API_URL}/Data/audit-logs`, { headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) {
+                    const logs = await res.json();
+                    document.getElementById('auditTableBody').innerHTML = logs.map(l => `<tr><td>${l.logId}</td><td>${l.userEmail}</td><td><span class="badge bg-info text-dark">${l.action}</span></td><td>${l.entityAffected}</td><td>${new Date(l.timestamp).toLocaleString()}</td></tr>`).join('');
+                }
+            }
+
+            async function triggerBackup() {
+                const token = localStorage.getItem('token');
+                const res = await fetch(`${API_URL}/Data/backup`, { headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) {
+                    const blob = await res.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `tenant_backup_${Date.now()}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    alert('Database backup downloaded successfully!');
+                } else {
+                    alert('Backup failed or unauthorized.');
+                }
+            }
+
+            // Form Submissions
+            document.getElementById('courseForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const token = localStorage.getItem('token');
+                const body = { courseCode: document.getElementById('courseCode').value, courseName: document.getElementById('courseName').value };
+                const res = await fetch(`${API_URL}/Data/courses`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(body)
+                });
+                if (res.ok) location.reload();
+                else alert('Failed to create course.');
+            });
+
+            document.getElementById('studentForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const token = localStorage.getItem('token');
+                const body = {
+                    email: document.getElementById('sEmail').value,
+                    password: document.getElementById('sPassword').value,
+                    studentNumber: document.getElementById('sNumber').value,
+                    firstName: document.getElementById('sFirst').value,
+                    lastName: document.getElementById('sLast').value,
+                    programme: document.getElementById('sProg').value
+                };
+                const res = await fetch(`${API_URL}/Data/students`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(body)
+                });
+                if (res.ok) location.reload();
+                else alert('Failed to register student.');
+            });
+
+            document.getElementById('staffForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const token = localStorage.getItem('token');
+                const body = {
+                    email: document.getElementById('stEmail').value,
+                    password: document.getElementById('stPassword').value,
+                    role: document.getElementById('stRole').value,
+                    staffNumber: document.getElementById('stNumber').value,
+                    firstName: document.getElementById('stFirst').value,
+                    lastName: document.getElementById('stLast').value,
+                    department: document.getElementById('stDept').value,
+                    position: document.getElementById('stPos').value
+                };
+                const res = await fetch(`${API_URL}/Data/staff`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(body)
+                });
+                if (res.ok) location.reload();
+                else alert('Failed to create staff account.');
+            });
+
+            function switchTab(tab, event) {
+                if (event) event.preventDefault();
+                ['home', 'courses', 'students', 'staff', 'audit'].forEach(t => {
+                    document.getElementById(t + 'Tab').classList.add('d-none');
+                });
+                document.getElementById(tab + 'Tab').classList.remove('d-none');
+            }
+
+            function toggleChat() {
+                const box = document.getElementById('chatBodyContainer');
+                box.style.display = box.style.display === 'none' ? 'block' : 'none';
+            }
+
+            function sendChatMessage() {
+                const input = document.getElementById('chatInput');
+                const text = input.value.trim();
+                if (!text) return;
+
+                const chatMessages = document.getElementById('chatMessages');
+                chatMessages.innerHTML += `<div class="text-end mb-2"><strong>You:</strong> ${text}</div>`;
+                input.value = '';
+
+                setTimeout(() => {
+                    let reply = "I can help you navigate the system features based on your role privileges.";
+                    const lower = text.toLowerCase();
+                    const role = localStorage.getItem('role');
+
+                    if (lower.includes('backup')) {
+                        reply = role === 'Admin' ? "You can trigger a full JSON database backup by clicking the 'DB Backup' tab in the left sidebar." : "Database backups are restricted to Administrator accounts.";
+                    } else if (lower.includes('audit')) {
+                        reply = role === 'Admin' ? "You can review system activities under the 'Audit Logs' tab." : "Audit trails are restricted to Administrator accounts.";
+                    } else if (lower.includes('staff')) {
+                        reply = role === 'Admin' ? "Manage staff and admin accounts under the 'Staff & Accounts' tab." : "Staff and account management requires Administrator privileges.";
+                    } else if (lower.includes('course') || lower.includes('add')) {
+                        reply = "You can view all institution courses under the 'Courses' tab. Staff and Admins can also add or delete courses.";
+                    } else if (lower.includes('student') || lower.includes('register')) {
+                        reply = "Student records can be managed and registered under the 'Students' tab.";
+                    }
+
+                    chatMessages.innerHTML += `<div class="text-start mb-2 text-primary"><strong>AI Assistant:</strong> ${reply}</div>`;
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }, 500);
+            }
+
+            function logout() {
+                localStorage.clear();
+                location.reload();
+            }
+    
+            window.onload = () => {
+                if (localStorage.getItem('token')) {
+                    initPortal();
+                }
+            };
+        </script>
+    </body>
+    </html>
+
 
