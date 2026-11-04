@@ -103,7 +103,6 @@
                         <button class="btn btn-primary btn-sm staff-admin-only" data-bs-toggle="modal" data-bs-target="#createCourseModal"><i class="fa-solid fa-plus me-1"></i> Add Course</button>
                     </div>
                     <div class="card p-3">
-                        <table class="table table-hover align-middle">
                             <thead>
                                 <tr>
                                     <th>Course Code</th>
@@ -191,9 +190,7 @@
             <span><i class="fa-solid fa-robot me-1"></i> Campus AI Assistant</span>
             <button class="btn btn-sm text-white" onclick="toggleChat()"><i class="fa-solid fa-minus"></i></button>
         </div>
-        <div id="chatBodyContainer">
-            <div class="chat-box p-3 small" id="chatMessages">
-                <!-- Populated dynamically based on role -->
+        <div id="chatBodyContainer">   <!-- Populated dynamically based on role -->
             </div>
             <div class="input-group p-2 border-top bg-light">
                 <input type="text" id="chatInput" class="form-control form-control-sm" placeholder="Ask a question...">
@@ -581,7 +578,6 @@
                     }
 
                     chatMessages.innerHTML += `<div class="text-start mb-2 text-primary"><strong>AI Assistant:</strong> ${reply}</div>`;
-                    chatMessages.scrollTop = chatMessages.scrollHeight;
                 }, 500);
             }
 
